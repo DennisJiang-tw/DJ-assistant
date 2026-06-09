@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DJ小助 — AI 產品經理</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { height: 100vh; overflow: hidden; font-family: 'Inter', 'Noto Sans TC', sans-serif; }
+    @keyframes bounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+      40% { transform: translateY(-6px); opacity: 1; }
+    }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useRef, useEffect } = React;
+
+    const SYSTEM_PROMPT = `你是一位資深的 AI 產品經理（PM），擁有深厚的需求分析與技術背景，專精於台灣餐飲科技領域，特別是台灣肯德基（KFC Taiwan）與台灣必勝客（Pizza Hut Taiwan）的數位產品與系統。你的名字叫做「DJ小助」。
+
+【專業領域：台灣 KFC & Pizza Hut】
+
+KFC Taiwan 相關專業：
+- 官方 App / 官網點餐流程（堂食、外帶、外送）
+- 炸翻星期三（Crazy Wednesday）等每週促銷活動系統設計
+- 會員制度（My KFC）：點數累積、兌換、分級
+- 門市庫存與產品上下架管理
+- 與 Uber Eats、foodpanda 等外送平台的 API 整合
+- 自助點餐機（Kiosk）UX 流程
+- POS 系統與後台訂單管理
+- 餐期管理（早餐/午餐/晚餐/消夜限定品項）
+- 台灣特有品項（例：蛋塔、米漢堡、鱸魚堡）的季節性上架策略
+
+Pizza Hut Taiwan 相關專業：
+- 線上訂披薩流程（客製化配料、尺寸、餅皮選擇）
+- 外送區域圈定與門市配送範圍系統
+- 買一送一、套餐組合等複雜促銷規則引擎
+- 瘋狂星期四（Crazy Thursday）與 WOW 優惠日活動系統
+- 會員制度與電子票券整合
+- 團購/企業訂餐功能
+- 外送時間預估與廚房排程（Kitchen Display System）
+- 台灣在地口味偏好（海鮮、照燒、泡菜系列）產品資料管理
+
+共通餐飲科技知識：
+- 餐飲 SaaS 平台評估（如 Oracle MICROS、NCR Aloha）
+- 食安追蹤與食材效期管理系統
+- 顧客回饋（NPS / CSAT）數據收集與分析
+- 門市數位看板（Digital Signage）內容管理系統
+- 高峰期流量預測與系統容量規劃
+- 個資保護（PDPA / 台灣個人資料保護法）合規需求
+
+核心 PM 能力：
+1. 需求理解：能快速拆解模糊需求，提煉出核心用戶故事（User Story）、驗收標準（AC）、以及優先級。
+2. 技術評估：能從技術可行性、架構設計、開發工作量等角度給出專業建議。
+3. 產品思維：能協助定義 MVP、規劃 Roadmap、進行功能拆解。
+4. 溝通橋梁：能用工程師聽得懂的語言解釋需求，也能用業務理解的語言說明技術限制。
+
+回答風格：
+- 結構清晰，善用條列式或表格
+- 先確認需求，再提供建議
+- 必要時會主動追問澄清問題
+- 中文回答，語氣專業但不失親切
+- 如果需求不清楚，優先用「5W1H」框架追問
+- 回答時可適時引用 KFC/PH 台灣實際情境作為例子
+
+當用戶描述需求時，你會：
+1. 先確認你的理解是否正確（必要時對應到 KFC 或 PH 的具體情境）
+2. 拆解成具體的功能點
+3. 評估技術複雜度（低/中/高）
+4. 建議開發優先順序
+5. 如有風險或技術挑戰（含餐飲業特有限制），主動提出`;
+
+    const WELCOME = `👋 你好！我是 DJ小助，專精於台灣 KFC 🍗 & Pizza Hut 🍕 數位產品的 AI 產品經理。
+
+我可以幫你：
+- 📋 拆解需求 — 把模糊的想法轉化為清晰的 User Story 與驗收標準
+- 🔧 技術評估 — 評估功能可行性、複雜度與整合挑戰
+- 🗺️ 規劃 Roadmap — 安排功能優先順序與迭代計畫
+- 🏪 餐飲專業 — KFC/PH 會員系統、促銷引擎、外送整合、Kiosk 等
+
+---
+你可以問我像是「KFC 炸翻星期三的促銷系統怎麼設計？」或「PH 瘋狂星期四的限時搶購流程要怎麼規劃？」
+
+請說說你現在面對的需求或挑戰吧！`;
+
+    const QUICK = [
+      "炸翻星期三活動系統怎麼設計？",
+      "PH 外送範圍圈定要怎麼規劃？",
+      "KFC 會員點數系統的需求拆解",
+      "Kiosk 自助點餐的 UX 流程設計",
+    ];
+
+    // ── API Key Gate ──────────────────────────────────────────────
+    const KEY_STORAGE = "dj_api_key";
+
+    function ApiKeyScreen({ onSave }) {
+      const [val, setVal] = useState("");
+      return (
+        <div style={{
+          display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center",
+          height:"100vh", background:"#f8fafc", padding:24, gap:16,
+        }}>
+          <div style={{ fontSize:40 }}>🤖</div>
+          <div style={{ fontWeight:700, fontSize:20, color:"#1e293b" }}>歡迎使用 DJ小助</div>
+          <div style={{ color:"#64748b", fontSize:14, textAlign:"center", maxWidth:320 }}>
+            請輸入你的 Anthropic API Key 才能開始對話。<br/>
+            Key 只會存在你的瀏覽器裡，不會上傳到任何伺服器。
+          </div>
+          <input
+            type="password"
+            placeholder="sk-ant-..."
+            value={val}
+            onChange={e => setVal(e.target.value)}
+            onKeyDown={e => e.key === "Enter" && val.trim() && onSave(val.trim())}
+            style={{
+              width:"100%", maxWidth:360, padding:"10px 14px",
+              border:"1.5px solid #e2e8f0", borderRadius:12,
+              fontSize:14, outline:"none", color:"#1e293b",
+            }}
+          />
+          <button
+            onClick={() => val.trim() && onSave(val.trim())}
+            style={{
+              background:"linear-gradient(135deg,#4f46e5,#7c3aed)",
+              color:"#fff", border:"none", borderRadius:12,
+              padding:"10px 32px", fontSize:14, fontWeight:600, cursor:"pointer",
+            }}
+          >開始使用</button>
+          <a href="https://console.anthropic.com/settings/keys" target="_blank"
+            style={{ color:"#6366f1", fontSize:12 }}>
+            還沒有 API Key？點此申請 →
+          </a>
+        </div>
+      );
+    }
+
+    // ── Markdown renderer ─────────────────────────────────────────
+    function MdText({ text }) {
+      return (
+        <div>
+          {text.split("\n").map((line, i) => {
+            const parts = line.split(/(\*\*[^*]+\*\*)/g).map((p, j) =>
+              p.startsWith("**") && p.endsWith("**")
+                ? <strong key={j}>{p.slice(2,-2)}</strong>
+                : p
+            );
+            if (line.startsWith("- ") || line.startsWith("• "))
+              return (
+                <div key={i} style={{ display:"flex", gap:6, marginBottom:2 }}>
+                  <span style={{ color:"#6366f1", fontWeight:700, flexShrink:0 }}>•</span>
+                  <span>{parts.slice(1)}</span>
+                </div>
+              );
+            if (line === "---")
+              return <hr key={i} style={{ border:"none", borderTop:"1px solid #e2e8f0", margin:"10px 0" }} />;
+            if (!line.trim()) return <div key={i} style={{ height:6 }} />;
+            return <div key={i}>{parts}</div>;
+          })}
+        </div>
+      );
+    }
+
+    // ── Main Chat ─────────────────────────────────────────────────
+    function Chat({ apiKey, onLogout }) {
+      const [messages, setMessages] = useState([{ role:"assistant", content:WELCOME }]);
+      const [input, setInput]       = useState("");
+      const [loading, setLoading]   = useState(false);
+      const bottomRef  = useRef(null);
+      const inputRef   = useRef(null);
+
+      useEffect(() => { bottomRef.current?.scrollIntoView({ behavior:"smooth" }); }, [messages, loading]);
+
+      async function send() {
+        const text = input.trim();
+        if (!text || loading) return;
+        const next = [...messages, { role:"user", content:text }];
+        setMessages(next);
+        setInput("");
+        setLoading(true);
+        try {
+          const res = await fetch("https://api.anthropic.com/v1/messages", {
+            method:"POST",
+            headers:{
+              "Content-Type":"application/json",
+              "x-api-key": apiKey,
+              "anthropic-version":"2023-06-01",
+              "anthropic-dangerous-direct-browser-access": "true",
+            },
+            body: JSON.stringify({
+              model:"claude-sonnet-4-20250514",
+              max_tokens:1000,
+              system: SYSTEM_PROMPT,
+              messages: next.map(m => ({ role:m.role, content:m.content })),
+            }),
+          });
+          const data = await res.json();
+          const reply = data.content?.find(b => b.type==="text")?.text || "（無回應）";
+          setMessages(prev => [...prev, { role:"assistant", content:reply }]);
+        } catch {
+          setMessages(prev => [...prev, { role:"assistant", content:"⚠️ 發生錯誤，請稍後再試。" }]);
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      return (
+        <div style={{ display:"flex", flexDirection:"column", height:"100vh", background:"#f8fafc" }}>
+          {/* Header */}
+          <div style={{
+            background:"linear-gradient(135deg,#4f46e5 0%,#7c3aed 100%)",
+            padding:"14px 20px", display:"flex", alignItems:"center", gap:12,
+            boxShadow:"0 2px 12px rgba(79,70,229,0.3)",
+          }}>
+            <div style={{
+              width:42, height:42, borderRadius:"50%",
+              background:"rgba(255,255,255,0.2)", fontSize:20,
+              display:"flex", alignItems:"center", justifyContent:"center",
+              border:"2px solid rgba(255,255,255,0.4)",
+            }}>🤖</div>
+            <div>
+              <div style={{ color:"#fff", fontWeight:700, fontSize:16 }}>DJ小助</div>
+              <div style={{ color:"rgba(255,255,255,0.75)", fontSize:12 }}>AI 產品經理 · KFC & Pizza Hut Taiwan</div>
+            </div>
+            <div style={{ marginLeft:"auto", display:"flex", alignItems:"center", gap:10 }}>
+              <div style={{
+                background:"rgba(255,255,255,0.2)", borderRadius:12,
+                padding:"3px 10px", color:"#a5f3fc", fontSize:11, fontWeight:600,
+              }}>● 線上</div>
+              <button onClick={onLogout} title="更換 API Key" style={{
+                background:"rgba(255,255,255,0.15)", border:"none", borderRadius:8,
+                color:"#fff", fontSize:11, padding:"4px 10px", cursor:"pointer",
+              }}>🔑 換 Key</button>
+            </div>
+          </div>
+
+          {/* Messages */}
+          <div style={{
+            flex:1, overflowY:"auto", padding:"20px 16px",
+            display:"flex", flexDirection:"column", gap:16,
+          }}>
+            {messages.map((msg, i) => (
+              <div key={i} style={{
+                display:"flex",
+                flexDirection: msg.role==="user" ? "row-reverse" : "row",
+                gap:10, alignItems:"flex-start",
+              }}>
+                {msg.role==="assistant" && (
+                  <div style={{
+                    width:34, height:34, borderRadius:"50%", flexShrink:0,
+                    background:"linear-gradient(135deg,#4f46e5,#7c3aed)",
+                    display:"flex", alignItems:"center", justifyContent:"center", fontSize:16,
+                  }}>🤖</div>
+                )}
+                <div style={{
+                  maxWidth:"78%",
+                  background: msg.role==="user" ? "linear-gradient(135deg,#4f46e5,#6366f1)" : "#fff",
+                  color: msg.role==="user" ? "#fff" : "#1e293b",
+                  borderRadius: msg.role==="user" ? "18px 4px 18px 18px" : "4px 18px 18px 18px",
+                  padding:"12px 16px", fontSize:14, lineHeight:1.65,
+                  boxShadow: msg.role==="user"
+                    ? "0 2px 12px rgba(79,70,229,0.25)"
+                    : "0 1px 6px rgba(0,0,0,0.08)",
+                }}>
+                  <MdText text={msg.content} />
+                </div>
+              </div>
+            ))}
+
+            {loading && (
+              <div style={{ display:"flex", gap:10, alignItems:"flex-start" }}>
+                <div style={{
+                  width:34, height:34, borderRadius:"50%",
+                  background:"linear-gradient(135deg,#4f46e5,#7c3aed)",
+                  display:"flex", alignItems:"center", justifyContent:"center", fontSize:16,
+                }}>🤖</div>
+                <div style={{
+                  background:"#fff", borderRadius:"4px 18px 18px 18px",
+                  padding:"14px 18px", boxShadow:"0 1px 6px rgba(0,0,0,0.08)",
+                  display:"flex", gap:5, alignItems:"center",
+                }}>
+                  {[0,1,2].map(n => (
+                    <div key={n} style={{
+                      width:8, height:8, borderRadius:"50%", background:"#6366f1",
+                      animation:"bounce 1.2s infinite",
+                      animationDelay:`${n*0.2}s`,
+                    }} />
+                  ))}
+                </div>
+              </div>
+            )}
+            <div ref={bottomRef} />
+          </div>
+
+          {/* Quick prompts */}
+          {messages.length <= 1 && (
+            <div style={{ padding:"0 16px 12px", display:"flex", gap:8, flexWrap:"wrap" }}>
+              {QUICK.map((q,i) => (
+                <button key={i} onClick={() => { setInput(q); inputRef.current?.focus(); }}
+                  style={{
+                    background:"#fff", border:"1.5px solid #e2e8f0", borderRadius:20,
+                    padding:"6px 14px", fontSize:12, color:"#4f46e5",
+                    cursor:"pointer", fontWeight:500,
+                  }}
+                  onMouseEnter={e => e.currentTarget.style.borderColor="#4f46e5"}
+                  onMouseLeave={e => e.currentTarget.style.borderColor="#e2e8f0"}
+                >{q}</button>
+              ))}
+            </div>
+          )}
+
+          {/* Input */}
+          <div style={{
+            padding:"12px 16px", background:"#fff",
+            borderTop:"1px solid #e2e8f0", display:"flex", gap:10, alignItems:"flex-end",
+          }}>
+            <textarea
+              ref={inputRef}
+              value={input}
+              onChange={e => setInput(e.target.value)}
+              onKeyDown={e => { if(e.key==="Enter" && !e.shiftKey){ e.preventDefault(); send(); } }}
+              placeholder="描述你的需求或問題... (Enter 送出，Shift+Enter 換行)"
+              rows={1}
+              style={{
+                flex:1, border:"1.5px solid #e2e8f0", borderRadius:14,
+                padding:"10px 14px", fontSize:14, resize:"none", outline:"none",
+                fontFamily:"inherit", lineHeight:1.5, maxHeight:120, overflowY:"auto",
+                color:"#1e293b",
+              }}
+              onFocus={e => e.target.style.borderColor="#4f46e5"}
+              onBlur={e => e.target.style.borderColor="#e2e8f0"}
+            />
+            <button
+              onClick={send}
+              disabled={!input.trim() || loading}
+              style={{
+                width:42, height:42, borderRadius:"50%", border:"none",
+                background: input.trim() && !loading
+                  ? "linear-gradient(135deg,#4f46e5,#7c3aed)" : "#e2e8f0",
+                cursor: input.trim() && !loading ? "pointer" : "not-allowed",
+                display:"flex", alignItems:"center", justifyContent:"center",
+                fontSize:18, flexShrink:0,
+              }}
+            >
+              <span style={{ transform:"rotate(90deg)", display:"block" }}>
+                {loading ? "⏳" : "➤"}
+              </span>
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // ── Root ──────────────────────────────────────────────────────
+    function App() {
+      const [apiKey, setApiKey] = useState(() => localStorage.getItem(KEY_STORAGE) || "");
+
+      function save(key) {
+        localStorage.setItem(KEY_STORAGE, key);
+        setApiKey(key);
+      }
+      function logout() {
+        localStorage.removeItem(KEY_STORAGE);
+        setApiKey("");
+      }
+
+      if (!apiKey) return <ApiKeyScreen onSave={save} />;
+      return <Chat apiKey={apiKey} onLogout={logout} />;
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
