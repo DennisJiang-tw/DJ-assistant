@@ -202,10 +202,11 @@ Pizza Hut Taiwan 相關專業：
             }),
           });
           const data = await res.json();
+          if (!res.ok) { const errMsg = data?.error?.message || JSON.stringify(data); setMessages(prev => [...prev, { role:"assistant", content:`⚠️ API錯誤：${errMsg}` }]); setLoading(false); return; }
           const reply = data.content?.find(b => b.type==="text")?.text || "（無回應）";
           setMessages(prev => [...prev, { role:"assistant", content:reply }]);
-        } catch {
-          setMessages(prev => [...prev, { role:"assistant", content:"⚠️ 發生錯誤，請稍後再試。" }]);
+        } catch(e) {
+          setMessages(prev => [...prev, { role:"assistant", content:`⚠️ 連線錯誤：${e.message}` }]);
         } finally {
           setLoading(false);
         }
